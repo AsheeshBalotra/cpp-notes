@@ -236,7 +236,7 @@ for (auto& p : m)                  // before C++17: p.first is the key, p.second
 ```
 
 - `map` gives the keys in ascending order. `unordered_map` gives them in no particular order.
-- **Trap:** `for (auto [key, value] : m)`, without `&`, copies each pair, so changing `value` does not change the map. For copies vs references, see section 2 of `Notes_vectors.md`.
+- **Trap:** `for (auto [key, value] : m)`, without `&`, copies each pair, so changing `value` does not change the map. For copies vs references, see section 3 of `Notes_vectors.md`.
 - **Trap:** inside a loop over `m`, `m[newKey]` inserts a key. In `unordered_map` an insert can make the table grow and move every key, and then the loop's iterator is invalid, so continuing is undefined. In `map` the new key may be visited later in the same loop. Use `find` or `count` inside the loop (section 1).
 
 ---
@@ -257,7 +257,7 @@ m.lower_bound(35)          -> m.end()    (no key >= 35: do not dereference)
 ```
 
 - What `lower_bound` and `upper_bound` mean, and why to check `end()`: section 20 of `CplusNotes.md`.
-- `rbegin`, and removing the largest key with `m.erase(prev(m.end()))`: section 1 of `Notes_vectors.md`.
+- `rbegin`, and removing the largest key with `m.erase(prev(m.end()))`: section 2 of `Notes_vectors.md`.
 - `m.erase(m.begin(), m.lower_bound(x))` removes every key below `x`.
 
 Largest key `<= x` (floor) and smallest key `>= x` (ceiling):

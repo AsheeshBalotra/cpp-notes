@@ -1,6 +1,134 @@
 # Vector Notes (DSA interviews)
 
-## 1. Reverse iterators: `rbegin` / `rend`
+## 1. Inside `std::vector`
+
+A `vector` is an array that can grow. The `vector` object itself is small, and its elements live in a separate block on the heap:
+```
+heap block:    [10][20][30][  ]
+               ^           ^   ^
+               |           |   end of capacity
+               |           end (one past the last element)
+               begin
+```
+
+**Size:** the number of elements stored.
+
+**Capacity:** the number of elements the block can hold.
+
+The object typically holds just those three pointers, so `sizeof(v)` is 24 on 64-bit GCC and Clang, however many elements it has.
+
+### 1.1 How elements are stored
+
+The elements sit in one **contiguous** block (side by side, with no gaps). C++ guarantees this, so `v[i]` is the start address plus `i` elements, which is O(1).
+
+Neighbouring elements are exactly one element apart:
+```cpp
+vector<int> v = {10, 20, 30};
+bool adjacent = (&v[1] == &v[0] + 1);    // true
+```
+
+- Contiguous refers to virtual addresses: the memory pages behind the block can be apart in RAM.
+- Only the element objects are in the block. A long `string` element keeps its characters in a separate heap block.
+
+### 1.2 How it grows
+
+With spare capacity, `push_back` writes into the next slot and nothing moves. When the block is full, it cannot be stretched in place, because the memory after it may be in use. So the vector moves every element to a bigger block:
+```
+full:    old block  [10][20]
+grow:    new block  [10][20][30][  ]     (elements copied or moved across)
+free:    old block  released             (addresses you saved still point here)
+```
+
+Capacity after each `push_back` on an empty vector, with GCC or Clang:
+```cpp
+vector<int> v;
+for (int i = 1; i <= 5; i++) {
+    v.push_back(i);
+    cout << v.capacity() << " ";         // 1 2 4 4 8
+}
+```
+
+- These libraries double the capacity. The standard does not fix the growth factor.
+- One growth costs O(n), but doubling keeps n calls at O(n) in total, so `push_back` is amortised O(1): constant on average.
+- `v.reserve(n)` makes room for `n` elements up front, so nothing moves until the size passes `n`.
+
+### 1.3 What breaks when it grows
+
+The vector updates its own pointers, not the addresses you saved. Everything pointing into the old block is invalidated.
+
+**Invalidated:** a reference, pointer or iterator that no longer points at a valid element, because the element moved or was removed. Using it is undefined behaviour: it may read garbage, crash, or seem to work.
+
+What is still usable after the vector moves:
+
+| What you saved                          | After the move |
+|-----------------------------------------|----------------|
+| pointer to an element, or `v.data()`    | invalid        |
+| reference to an element                 | invalid        |
+| iterator, including `begin()` / `end()` | invalid        |
+| index                                   | still valid    |
+| pointer or reference to `v` itself      | still valid    |
+
+A reference taken before the vector grows:
+```cpp
+vector<int> v = {1, 2, 3};     // capacity() is 3 with clang: no spare room
+int& first = v[0];
+v.push_back(4);                // every element moves to new memory
+// first still points at the old memory: reading it is undefined behaviour
+```
+
+> [!WARNING]
+> Do not `push_back` to a vector while a range-`for` loop or an iterator walks over it. If the vector grows, the loop goes on reading the old, freed memory.
+
+A range-`for` loop reads `begin()` and `end()` once, so growing the vector inside it goes wrong:
+```cpp
+vector<int> v = {1, 2, 3};
+for (int x : v)
+    if (x % 2 == 1) v.push_back(x * 10);     // undefined behaviour once v moves
+```
+
+**Fix:** save the size first, and use indexes:
+```cpp
+vector<int> v = {1, 2, 3};
+const size_t n = v.size();
+for (size_t i = 0; i < n; i++)
+    if (v[i] % 2 == 1) v.push_back(v[i] * 10);     // {1, 2, 3, 10, 30}
+```
+
+A function that hands out the address of an element fails later, at a different line:
+```cpp
+struct Port { string name; bool up = false; };
+vector<Port> ports;
+
+Port* add(const string& name) {
+    ports.push_back({name});
+    return &ports.back();                // address inside the vector's block
+}
+
+int main() {
+    Port* a = add("eth0");
+    add("eth1");                         // ports grows, so eth0 moves
+    a->up = true;                        // writes into freed memory
+}
+```
+
+**Fix:** store `unique_ptr`s. Growth then moves only the pointers, and each `Port` stays where it is:
+```cpp
+vector<unique_ptr<Port>> ports;
+
+Port* add(const string& name) {
+    ports.push_back(make_unique<Port>(Port{name}));
+    return ports.back().get();           // valid until this Port is destroyed
+}
+```
+
+- To keep references while adding up to `n` elements, call `v.reserve(n)` first. Or store indexes instead: an index stays valid when the vector moves.
+
+- Code with these bugs may seem to work. Building with `-fsanitize=address` reports `heap-use-after-free` when the freed memory is used.
+
+
+---
+
+## 2. Reverse iterators: `rbegin` / `rend`
 
 `rbegin()` points to the last element. `rend()` points one before the first element and works as a stop marker, like `end()`.
 
@@ -54,7 +182,7 @@ for (int x : v | views::reverse | views::take(k))   // 40 30
 
 ---
 
-## 2. `swap`: references vs copies
+## 3. `swap`: references vs copies
 
 **Reference (`int&`):** another name for an existing variable. Changing it changes the original.
 
@@ -66,7 +194,7 @@ swap(v[0], v[2]);            // v = {30, 20, 10}: v[i] returns a reference to th
 
 **Trap:** swapping with a local copy leaves the vector unchanged. Whether you get a copy depends on how you declare the variable:
 - `int last = v.back();` makes a **copy**, so changing `last` does not touch the vector.
-- `int& last = v.back();` makes a **reference** to the vector's last slot, so changing `last` changes the vector. Be careful: after `pop_back()`, that reference points to a removed element, so do not use it. Section 3 lists the other operations that do this.
+- `int& last = v.back();` makes a **reference** to the vector's last slot, so changing `last` changes the vector. Be careful: after `pop_back()`, that reference points to a removed element, so do not use it. Section 4 lists the other operations that do this.
 
 Swapping with a copy vs a reference, starting from `v = {10, 20, 30}`:
 ```
@@ -80,11 +208,9 @@ int& last = v.back(); swap(v[0], last)   -> v = {30, 20, 10}   (last is v[2] its
 
 ---
 
-## 3. When references and iterators stop working
+## 4. When references and iterators stop working
 
-**Invalidated:** a reference, pointer or iterator that no longer points at a valid element, because the element moved or was removed. Using it is undefined behaviour: it may read garbage, crash, or seem to work.
-
-A vector keeps its elements in one block of memory, with room for `capacity()` elements. When an insert needs more room, the vector moves every element to a bigger block, and everything pointing into the old block is invalidated.
+Section 1 defines "invalidated" and covers what happens when a vector grows. Removing and inserting elements invalidate too.
 
 What each operation invalidates:
 
@@ -97,18 +223,6 @@ What each operation invalidates:
 | `pop_back`                                                        | the last element and `end()`       |
 | `reserve` that grows `capacity()`, `clear`                        | everything                         |
 
-A reference taken before the vector grows:
-```cpp
-vector<int> v = {1, 2, 3};     // capacity() is 3 with clang: no spare room
-int& first = v[0];
-v.push_back(4);                // every element moves to new memory
-// first still points at the old memory: reading it is undefined behaviour
-```
-
-> [!WARNING]
-> Do not `push_back` to a vector while a range-`for` loop or an iterator walks over it. If the vector grows, the loop goes on reading the old, freed memory.
-
 - To erase while looping, use the iterator that `erase` returns: `it = v.erase(it);`, and do not also `++it` on that step.
-- To keep references while adding up to `n` elements, call `v.reserve(n)` first. Or store indexes instead: an index stays valid when the vector moves.
 
 **Practice:** 380 Insert Delete GetRandom O(1).

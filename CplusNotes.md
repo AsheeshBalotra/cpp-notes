@@ -29,7 +29,7 @@ Longer C++ and DSA notes, one section per topic: language basics, iterators, bin
 
 - `0` (all bits 0) is false. **Any** non-zero value (1, -1, 42, ...) is true, not just 1.
 - This applies to ints, pointers (`nullptr` is false) and floats in `if`, `while`, `&&` and `||` conditions.
-- Bugs this causes: `if (m[key])` in section 1 of `Notes_maps.md`, `if (s.find(...))` in section 5 of `Notes_strings.md`, and `isupper(c) == true` in section 7 of `Notes_strings.md`.
+- Bugs this causes: `if (m[key])` in section 1 of `Notes_maps.md`, `if (s.find(...))` in section 6 of `Notes_strings.md`, and `isupper(c) == true` in section 8 of `Notes_strings.md`.
 
 ---
 
@@ -40,7 +40,7 @@ Longer C++ and DSA notes, one section per topic: language basics, iterators, bin
 - Example: size 12 (valid indexes 0 to 11): `begin()` is index 0, `end()` is index 12 (an invalid slot).
 - Iterator to the actual last element: `v.end() - 1` (random-access only) or `--v.end()`. For just the value, use `v.back()`.
 - **Why "one past":** it lets `for (it = v.begin(); it != v.end(); ++it)` work cleanly, with no special case for the last element.
-- Reverse iterators (`rbegin`, `rend`): section 1 of `Notes_vectors.md`.
+- Reverse iterators (`rbegin`, `rend`): section 2 of `Notes_vectors.md`.
 
 ---
 
@@ -48,7 +48,7 @@ Longer C++ and DSA notes, one section per topic: language basics, iterators, bin
 
 - `*it` dereferences: the value at that position.
 - `it++` / `++it` moves to the next element, `it--` / `--it` to the previous one (bidirectional and better: `vector`, `list`, `set`, `map`).
-- `it < jt` compares positions, on random-access iterators only. For `it + n` (also random-access only) and reverse iterators, see section 1 of `Notes_vectors.md`.
+- `it < jt` compares positions, on random-access iterators only. For `it + n` (also random-access only) and reverse iterators, see section 2 of `Notes_vectors.md`.
 - `it == jt` and `it != jt` work for every iterator type. That is the standard `begin()` / `end()` loop comparison.
 - `v.cbegin()` / `v.cend()` are const iterators: read-only.
 - `cout << it` is invalid (iterators have no `<<`). Print `*it`.
@@ -401,7 +401,7 @@ int majorityElement(vector<int>& nums) {
 
 - `reverse(s.begin(), s.end())` reverses **in place** and returns nothing (`void`). O(n) time, O(1) space. It works on a `string` the same as on a `vector`, since both support iterators.
 - Partial reversal: `reverse(s.begin(), s.begin() + 5)` reverses only the first 5 characters.
-- Reversed **copy**, leaving `s` untouched: `string reversed(s.rbegin(), s.rend());` builds a new string by walking `s` backward with reverse iterators (section 1 of `Notes_vectors.md`).
+- Reversed **copy**, leaving `s` untouched: `string reversed(s.rbegin(), s.rend());` builds a new string by walking `s` backward with reverse iterators (section 2 of `Notes_vectors.md`).
 
 ---
 
@@ -409,7 +409,7 @@ int majorityElement(vector<int>& nums) {
 
 `'0'` is a **char literal** with numeric (ASCII) value 48, not 0. `int carry = '0';` quietly sets `carry` to 48, which is easy to miss because it "looks like" zero-initialization.
 - Always convert a digit character to its number with `c - '0'` (gives 0 to 9). Never treat a bare char literal as the integer 0 in arithmetic.
-- ASCII values and `char` arithmetic: section 1 of `Notes_strings.md`.
+- ASCII values and `char` arithmetic: section 2 of `Notes_strings.md`.
 
 Bug example, 67 Add Binary:
 ```cpp
@@ -432,7 +432,7 @@ while (i >= 0 || j >= 0 || carry) {
 
 - Folding `|| carry` into the loop condition handles a final carry (`"1" + "1" = "10"`) automatically, with no separate check after the loop.
 - It also removes the need to swap `a` and `b` by length: the `i >= 0` / `j >= 0` guards handle unequal lengths.
-- The digits come out last first, so reverse `ans` once at the end ("Remember" in section 8 of `Notes_strings.md`).
+- The digits come out last first, so reverse `ans` once at the end ("Remember" in section 9 of `Notes_strings.md`).
 
 ---
 

@@ -163,6 +163,32 @@ n & ~(1 << 2)      -> 1   (clear bit 2)
 n ^ (1 << 0)       -> 4   (toggle bit 0)
 ```
 
+### Reverse vs invert
+
+**Reversing** changes the order of the bits. **Inverting** (`~`) changes the value of each bit.
+
+In 8 bits, with positions counted from the right:
+```
+position     7 6 5 4 3 2 1 0
+original     1 1 0 1 0 0 0 0     -> 208
+reversed     0 0 0 0 1 0 1 1     -> 11    (bit i moves to position 7 - i)
+inverted     0 0 1 0 1 1 1 1     -> 47    (bit i stays and flips)
+```
+
+| | Reverse | Invert |
+|---|---|---|
+| Position of a bit | Changes: it moves to the mirror position | Stays |
+| Value of a bit | Stays | Flips |
+| Number of 1s | Same | Becomes the old number of 0s |
+| In C++ | No operator: loop over the bits | `~n` |
+
+- Reversing is like reading the bits from right to left: `abc` becomes `cba`.
+- The width matters. In 32 bits, bit `i` moves to position `31 - i`, so the leading zeros are part of the result.
+- 4-bit check: `0001` reversed is `1000`, and inverted is `1110`.
+- The 47 above is the 8-bit result. On an `int`, `~208` is `-209`, because all 32 bits flip.
+
+**Practice:** 190 Reverse Bits.
+
 ---
 
 ## 4. Tricks for DSA
