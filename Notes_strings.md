@@ -1,87 +1,34 @@
 # String Notes (DSA interviews)
 
+## Table of contents
+
+- [1. How `std::string` stores its characters](#1-how-stdstring-stores-its-characters)
+- [2. Characters: ASCII and `char` arithmetic](#2-characters-ascii-and-char-arithmetic)
+	- [ASCII values to remember](#ascii-values-to-remember)
+	- [Why 32 works](#why-32-works)
+	- [`char` arithmetic gives `int`](#char-arithmetic-gives-int)
+	- [Counting upper and lower case letters in one array](#counting-upper-and-lower-case-letters-in-one-array)
+- [3. `stoi` (string to int)](#3-stoi-string-to-int)
+- [4. `to_string` (number to string)](#4-to_string-number-to-string)
+- [5. `substr` (substring)](#5-substr-substring)
+- [6. `find` / `rfind` (search)](#6-find--rfind-search)
+- [7. `erase` (remove characters)](#7-erase-remove-characters)
+- [8. Case helpers: `tolower` / `toupper`, `isupper` / `islower`](#8-case-helpers-tolower--toupper-isupper--islower)
+- [9. Number bases (base 2, 7, 16, 64)](#9-number-bases-base-2-7-16-64)
+- [10. Reversing a string with the STL](#10-reversing-a-string-with-the-stl)
+- [11. Char literal vs int: `'0'` is not `0`](#11-char-literal-vs-int-0-is-not-0)
+- [12. Related notes](#12-related-notes)
+
+---
+
 **Abbreviations**
 - **ASCII:** American Standard Code for Information Interchange
-- **SSO:** small string optimisation
 
-## 1. Inside `std::string`
+---
 
-Inside, a `string` works the same way as a `vector`: it tracks a size and a capacity, keeps its characters in one **contiguous** block, and moves them to a bigger block when that one is full. For the shared parts, see section 1 of `Notes_vectors.md`.
+## 1. How `std::string` stores its characters
 
-It is its own class, not a `vector` underneath, and it adds two things:
-- **Null terminator (`'\0'`):** a zero byte kept after the last character. `size()` does not count it.
-- **SSO:** a short string keeps its characters inside the string object, so nothing is allocated on the heap.
-
-`c_str()` returns a pointer to the characters, ending in `'\0'`, for functions that expect C text.
-
-### 1.1 How characters are stored
-
-The same object is used in one of two ways:
-```
-short:   s [ e t h 0 \0 . . . unused . . . | size ]          (no heap)
-
-long:    s [ pointer | size | capacity ]
-              |
-              +--> heap: [ e t h e r n e t ... \0 ]
-```
-
-Typical sizes (the standard does not require SSO):
-
-| Library       | `sizeof(string)` | Longest string kept inside |
-|---------------|------------------|----------------------------|
-| Clang (macOS) | 24               | 22 characters              |
-| GCC (Linux)   | 32               | 15 characters              |
-
-- The characters are never split between the object and the heap.
-- "Inside the object" means wherever the object is: the stack for a local, data or BSS for a global, the heap for a string stored in a `vector`.
-- `string s = "eth0";` copies the literal's characters into `s`. The literal stays in the read-only text area, so changing `s[0]` is fine.
-
-The 24 bytes of `string s = "eth0";` with Clang on macOS, in hex (GCC arranges its bytes differently):
-```
-byte:     0    1    2    3    4     5 to 22     23
-value:    65   74   68   30   00    unused      04
-meaning:  e    t    h    0    \0                size
-```
-
-### 1.2 How it grows
-
-When the text no longer fits inside, the characters are copied to a heap block. The object stays where it is, and its bytes now hold the pointer, size and capacity.
-
-Crossing the limit, with Clang on macOS:
-```cpp
-string s(22, 'a');       // capacity() 22: characters inside s
-s += 'b';                // capacity() 47: characters on the heap
-s.resize(4);             // capacity() 47: still on the heap
-s.shrink_to_fit();       // capacity() 22: back inside s
-```
-
-- Further growth here: capacity 47, 95, 191, 383, roughly doubling each time.
-- A string that gets shorter usually keeps its heap block. `shrink_to_fit` is only a request.
-- The heap block is freed when the string is destroyed.
-- As with a vector, `reserve(n)` makes room up front.
-
-### 1.3 What breaks when it grows
-
-Pointers, references and iterators into the characters become invalid when the characters move.
-
-> [!WARNING]
-> Do not keep the pointer from `c_str()` or `data()`. Changing the string can leave it pointing at old or reused bytes.
-
-A short string that moves to the heap:
-```cpp
-string name = "eth0";
-const char* p = name.c_str();                    // points inside the object
-name += " is connected to the uplink port";      // moves to the heap
-cout << p;                                       // undefined behaviour
-```
-
-- With Clang on macOS this printed garbage, and AddressSanitizer reported nothing: `p` still points into `name`, whose bytes now hold other data.
-- When a string already on the heap moves to a bigger block, the old block is freed, and AddressSanitizer reports `heap-use-after-free`.
-
-**Fix:** call `c_str()` at the moment you need it:
-```cpp
-cout << name.c_str();
-```
+How a `string` stores its characters, how it grows, and what small string optimisation is: section 3 of `Notes_stl_internals.md`. It works like a `vector`, with a null terminator added.
 
 ---
 
@@ -95,7 +42,6 @@ ASCII (American Standard Code for Information Interchange) gives each character 
 'A' = 65    'Z' = 90
 'a' = 97    'z' = 122
 ```
-
 - Order is digits, then uppercase, then lowercase.
 - `'a' - 'A'` is 32.
 - ASCII has 128 characters, numbered 0 to 127. So `vector<int> seen(128)` has one slot for every ASCII character, indexed by the character itself: `seen[s[i]]`.
@@ -115,7 +61,6 @@ Uppercase and lowercase letters differ only in one bit, the value 32. That is wh
 'A' ^ 32    -> 'a'    (flip bit 5: toggles the case)
 'a' ^ 32    -> 'A'
 ```
-
 - For what `|`, `&`, `^` and `~` do, see section 1 of `Notes_bits.md`.
 - The result is an `int`, so cast it: `(char)(c | 32)`.
 - Use these only on letters. A digit or symbol can turn into something else.
@@ -132,7 +77,6 @@ Results and their types:
 'd' - 'a'         -> 3
 '7' - '0'         -> 7
 ```
-
 - `char`, `short` and `bool` are promoted to `int` before any arithmetic.
 - Small types are widened to `int` because `int` is the size the CPU computes with.
 - "Smaller than `int`" means fewer bytes. Mixed types convert up: `int + double` is `double`.
@@ -160,20 +104,17 @@ char   ASCII   c - 'A'
 'a'    97      32
 'z'    122     57
 ```
-
 So `need[58]` is enough, with indexes 0 to 57 and 26 to 31 never used:
 ```cpp
 vector<int> count(58, 0);              // index = c - 'A'
 for (char c : t) count[c - 'A']++;     // "aAbB": count[0], count[1], count[32], count[33] are each 1
 ```
-
 Three sizes, all O(1) space:
 ```
 count[128]   index = c                           no arithmetic, 512 bytes
 count[58]    index = c - 'A'                     6 unused slots, 232 bytes
 count[52]    index = c >= 'a' ? c - 'a' + 26 : c - 'A'     no unused slots, but a branch on every access
 ```
-
 - Use 128 by default. Use 58 when asked to shrink it: one subtraction and no branch. Lowercase only: `count[26]` with `c - 'a'`.
 - **Trap:** `c - 'A'` is only valid for letters. A digit or a space gives a negative index (`'0' - 'A'` is -17, `' ' - 'A'` is -33), which is undefined behaviour. Use 128 when the input can hold other characters.
 - Used in 76 Minimum Window Substring (the counts of `t` and of the window).
@@ -202,7 +143,6 @@ stoi("--5")          -> throws invalid_argument
 stoi("")             -> throws invalid_argument
 stoi("2147483648")   -> throws out_of_range
 ```
-
 - It needs a digit at the start (after optional spaces and one `+` or `-`).
 - It stops quietly at the first non-digit.
 
@@ -222,7 +162,6 @@ to_string(3.14)                       -> "3.140000"
 to_string(12) + "," + to_string(34)   -> "12,34"
 to_string(1234).size()                -> 4
 ```
-
 Adding up the digits of a number:
 ```cpp
 for (char ch : to_string(1234)) sum += ch - '0';   // sum = 10
@@ -256,14 +195,12 @@ p = "name=Ada",  eq = p.find('=')
 p.substr(0, eq)         -> "name"
 p.substr(eq + 1)        -> "Ada"
 ```
-
 When the delimiter is missing, `find` returns `string::npos`, and both halves come out as the whole string:
 ```
 p = "nameAda",  eq = p.find('=')   -> string::npos
 p.substr(0, eq)                    -> "nameAda"    (a length past the end means "to the end")
 p.substr(eq + 1)                   -> "nameAda"    (npos + 1 wraps round to 0)
 ```
-
 - **Trap:** no error tells you the split failed. Check `if (eq == string::npos)` before you cut.
 
 ---
@@ -282,7 +219,6 @@ s.rfind("the")       -> 15
 s.rfind("the", 14)   -> 0
 s.find("dog")        -> npos
 ```
-
 Checking for a match, and looping over every match:
 ```cpp
 if (s.find("cat") != string::npos) { /* contains */ }
@@ -290,7 +226,6 @@ if (s.find("cat") != string::npos) { /* contains */ }
 for (size_t p = s.find("at"); p != string::npos; p = s.find("at", p + 1))
     cout << p << " ";            // 5 9 20
 ```
-
 - `npos` is the largest `size_t` value, so compare against it.
 - **Trap:** `if (s.find("cat"))` is wrong. It is false when the text is found at index 0 and true when it is not found.
 
@@ -318,7 +253,6 @@ s.erase(s.begin(), s.begin() + 6)   -> "World"
 s.erase()                           -> ""
 s.erase(s.size() + 1)               -> throws out_of_range
 ```
-
 One `erase` shifts every character after the removed part to the left, so it costs O(n). Erasing at the very end is cheap, because nothing follows.
 
 Calling `erase` inside a loop shifts the rest of the string every time, which makes the loop O(n²). Removing every space:
@@ -336,7 +270,6 @@ erase(s, ' ');
 ```
 s = "a b c d"   -> "abcd"   (all three versions)
 ```
-
 - Measured on a 200,000-character string, half spaces: the loop took 160 ms, and `remove` + `erase` took 45 µs.
 - Building a new string with `+=` for each character you keep is also O(n).
 
@@ -351,7 +284,6 @@ All four work on one character (header `<cctype>`) and return an `int`.
 isupper('A')         -> non-zero (true)
 islower('A')         -> 0 (false)
 ```
-
 - **Trap:** `isupper(c) == true` is wrong. The `is...` functions return non-zero for true, not always 1, and `true` converts to 1, so the comparison can fail. Write `if (isupper(c))`.
 
 Whole string (C++ has no built-in):
@@ -366,7 +298,6 @@ string toLower(string s) {
 toLower("Hello World")   -> "hello world"
 toUpper("Hello World")   -> "HELLO WORLD"
 ```
-
 - Cast the result to `char`: `cout << tolower('Q')` prints `113`, not `q`.
 
 ---
@@ -380,7 +311,6 @@ base 7:   202      = 2×49  + 0×7  + 2×1          = 100
 base 2:   1100100  = 64 + 32 + 4                  = 100
 base 16:  64       = 6×16  + 4×1                  = 100
 ```
-
 100 (base 10), 202 (base 7), 1100100 (base 2) and 64 (base 16) are the same number written in different systems.
 
 **Number to base `b`:** take `n % b` as the next digit (from the right), set `n = n / b`, repeat until `n` is 0, then reverse.
@@ -391,7 +321,6 @@ base 16:  64       = 6×16  + 4×1                  = 100
   2 / 7 =  0   remainder 2    <- first digit
 read upward: "202"
 ```
-
 Any base from 2 to 36:
 ```cpp
 string toBase(int n, int base) {                 // base 2 to 36
@@ -418,7 +347,6 @@ toBase(255, 16)   -> "ff"
 toBase(-7, 7)     -> "-10"
 toBase(0, 7)      -> "0"
 ```
-
 **Base `b` string to number:** read left to right, `n = n * b + digit`.
 ```cpp
 int fromBase(const string& s, int base) {
@@ -433,12 +361,10 @@ fromBase("1100100", 2)     -> 100
 stoi("202", nullptr, 7)    -> 100     (stoi does this for bases 2 to 36)
 stoi("ff", nullptr, 16)    -> 255
 ```
-
 **Base 64** needs 64 symbols. The standard alphabet is `A-Z` = 0-25, `a-z` = 26-51, `0-9` = 52-61, `+` = 62, `/` = 63.
 ```
 100 / 64 = 1 remainder 36   -> digits 1, 36   -> "Bk"
 ```
-
 - "Base64 encoding" (emails, URLs, images) is different: it turns raw bytes into text 6 bits at a time, using the same alphabet.
 
 Remember:
@@ -447,4 +373,49 @@ Remember:
 - Negatives: convert the absolute value, then add `-`.
 - Bases above 10 use letters for digits: in base 16, `a` = 10 and `f` = 15.
 
+---
+
+## 10. Reversing a string with the STL
+
+- `reverse(s.begin(), s.end())` reverses **in place** and returns nothing (`void`). O(n) time, O(1) space. It works on a `string` the same as on a `vector`, since both support iterators.
+- Partial reversal: `reverse(s.begin(), s.begin() + 5)` reverses only the first 5 characters.
+- Reversed **copy**, leaving `s` untouched: `string reversed(s.rbegin(), s.rend());` builds a new string by walking `s` backward with reverse iterators (section 4 of `Notes_containers.md`).
+
+---
+
+## 11. Char literal vs int: `'0'` is not `0`
+
+`'0'` is a **char literal** with numeric (ASCII) value 48, not 0. `int carry = '0';` quietly sets `carry` to 48, which is easy to miss because it "looks like" zero-initialisation.
+- Always convert a digit character to its number with `c - '0'` (gives 0 to 9). Never treat a bare char literal as the integer 0 in arithmetic.
+- ASCII values and `char` arithmetic: section 2.
+
+Bug example, 67 Add Binary:
+```cpp
+int carry = '0';   // wrong: starts at 48
+int carry = 0;     // correct
+```
+- The bogus 48 is added again on every iteration through `sum = carry + ...`, producing garbage multi-digit output instead of the correct binary sum.
+
+Reusable digit-string addition (Add Binary with `base = 2`, Add Strings with `base = 10`, and so on):
+```cpp
+while (i >= 0 || j >= 0 || carry) {
+    int sum = carry;
+    if (i >= 0) sum += a[i--] - '0';
+    if (j >= 0) sum += b[j--] - '0';
+    ans.push_back('0' + (sum % base));
+    carry = sum / base;
+}
+```
+- Folding `|| carry` into the loop condition handles a final carry (`"1" + "1" = "10"`) automatically, with no separate check after the loop.
+- It also removes the need to swap `a` and `b` by length: the `i >= 0` / `j >= 0` guards handle unequal lengths.
+- The digits come out last first, so reverse `ans` once at the end ("Remember" in section 9).
+
 **Practice:** 504 Base 7, 67 Add Binary, 405 Convert a Number to Hexadecimal, 168 Excel Sheet Column Title (base 26 with no zero digit, so subtract 1 before each `%`), 171 Excel Sheet Column Number.
+
+---
+
+## 12. Related notes
+
+- [`Notes_stl_internals.md`](Notes_stl_internals.md): section 3, how a `string` stores its characters
+- [`Notes_bits.md`](Notes_bits.md): bit operators
+- [`Notes_containers.md`](Notes_containers.md): reverse iterators, used by `reverse`

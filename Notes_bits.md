@@ -1,12 +1,37 @@
-# Bit Notes (DSA interviews)
+# Bit Notes
+
+## Table of contents
+
+- [1. Bit operators: AND, OR, XOR, NOT and shifts](#1-bit-operators-and-or-xor-not-and-shifts)
+	- [`&` AND](#-and)
+	- [`|` OR](#-or)
+	- [`^` XOR](#-xor)
+	- [`~` NOT](#-not)
+	- [`<<` Left shift](#-left-shift)
+	- [`>>` Right shift](#-right-shift)
+- [2. Operator precedence (BODMAS for C++)](#2-operator-precedence-bodmas-for-c)
+- [3. Single-bit operations](#3-single-bit-operations)
+	- [Reverse vs invert](#reverse-vs-invert)
+- [4. Bit tricks for DSA: odd or even, power of 2, counting bits](#4-bit-tricks-for-dsa-odd-or-even-power-of-2-counting-bits)
+- [5. XOR problems: single number, missing number, swap](#5-xor-problems-single-number-missing-number-swap)
+	- [Single number](#single-number)
+	- [Missing number](#missing-number)
+	- [Swap without a temporary](#swap-without-a-temporary)
+- [6. Listing all subsets with a bitmask](#6-listing-all-subsets-with-a-bitmask)
+- [7. Traps in bit operations](#7-traps-in-bit-operations)
+- [8. Converting to binary, and `% 2` / `/ 2` as bit operations](#8-converting-to-binary-and--2---2-as-bit-operations)
+- [9. Truth table and why the tricks work](#9-truth-table-and-why-the-tricks-work)
+- [10. Related notes](#10-related-notes)
+
+---
 
 **Abbreviations**
 - **BODMAS:** Brackets, Orders, Division, Multiplication, Addition, Subtraction
 - **XOR:** exclusive OR
 
-For the letter case tricks (`| 32`, `& ~32`, `^ 32`), see "Why 32 works" in `Notes_strings.md`.
+---
 
-## 1. Operators
+## 1. Bit operators: AND, OR, XOR, NOT and shifts
 
 To print bits while debugging: `cout << bitset<8>(5);` prints `00000101` (header `<bitset>`).
 
@@ -37,7 +62,7 @@ Examples:
 8 | 0          -> 8
 ```
 
-### `^` XOR (exclusive OR)
+### `^` XOR
 
 Compares two numbers bit by bit. Same bits give 0, different bits give 1.
 - `x ^ 0 = x` and `x ^ x = 0`.
@@ -138,7 +163,6 @@ BODMAS rules that work the same in C++:
 10 - 4 - 3      -> 3       (A and S are the same level, so left to right)
 -2 * 3          -> -6      (unary minus first)
 ```
-
 Levels below BODMAS (these cause the bugs in section 7):
 ```
 n & n - 1       -> n & (n - 1)      (arithmetic before &, so 12 gives 8)
@@ -175,12 +199,12 @@ reversed     0 0 0 0 1 0 1 1     -> 11    (bit i moves to position 7 - i)
 inverted     0 0 1 0 1 1 1 1     -> 47    (bit i stays and flips)
 ```
 
-| | Reverse | Invert |
-|---|---|---|
-| Position of a bit | Changes: it moves to the mirror position | Stays |
-| Value of a bit | Stays | Flips |
-| Number of 1s | Same | Becomes the old number of 0s |
-| In C++ | No operator: loop over the bits | `~n` |
+|                   | Reverse                                  | Invert                       |
+|-------------------|------------------------------------------|------------------------------|
+| Position of a bit | Changes: it moves to the mirror position | Stays                        |
+| Value of a bit    | Stays                                    | Flips                        |
+| Number of 1s      | Same                                     | Becomes the old number of 0s |
+| In C++            | No operator: loop over the bits          | `~n`                         |
 
 - Reversing is like reading the bits from right to left: `abc` becomes `cba`.
 - The width matters. In 32 bits, bit `i` moves to position `31 - i`, so the leading zeros are part of the result.
@@ -191,7 +215,7 @@ inverted     0 0 1 0 1 1 1 1     -> 47    (bit i stays and flips)
 
 ---
 
-## 4. Tricks for DSA
+## 4. Bit tricks for DSA: odd or even, power of 2, counting bits
 
 The tricks, with the rule behind each in brackets:
 ```
@@ -202,18 +226,16 @@ The tricks, with the rule behind each in brackets:
 16, 18 power of two?         -> true, false   (n > 0 && (n & (n - 1)) == 0)
 __builtin_popcount(13)       -> 3       (13 = 1101 has three set bits)
 ```
-
 Count set bits by hand (each pass removes the lowest set bit):
 ```cpp
 int count = 0;
 while (n) { n &= n - 1; count++; }     // n = 13 gives 3
 ```
-
 - `__builtin_popcount` works with GCC and clang. Use `__builtin_popcountll` for `long long`. C++20 also has `std::popcount` in `<bit>`, but it only takes unsigned types: `popcount(13u)` works, and `popcount(13)` with an `int` does not compile.
 
 ---
 
-## 5. XOR problems
+## 5. XOR problems: single number, missing number, swap
 
 `a ^ a = 0` cancels pairs, so XOR-ing everything leaves the value that has no pair.
 
@@ -248,12 +270,11 @@ a ^= b;  b ^= a;  a ^= b;
 ```
 a = 3, b = 5      -> a = 5, b = 3
 ```
-
 - `a` and `b` must be two different variables: see "XOR swap on one variable" in section 7.
 
 ---
 
-## 6. Bitmask subsets
+## 6. Listing all subsets with a bitmask
 
 Bit `i` of `mask` says whether element `i` is in the subset. Looping `mask` from 0 to `(1 << n) - 1` visits all 2ⁿ subsets.
 ```cpp
@@ -269,31 +290,31 @@ mask 1 -> {a}        mask 5 -> {a, c}
 mask 2 -> {b}        mask 6 -> {b, c}
 mask 3 -> {a, b}     mask 7 -> {a, b, c}
 ```
-
 - It is practical for `n` up to about 20.
 
 ---
 
-## 7. Traps
+## 7. Traps in bit operations
 
 The classic precedence bug:
 ```
 6 & 1 == 0        -> 0 (false)   wrong: parsed as 6 & (1 == 0)
 (6 & 1) == 0      -> 1 (true)    correct
 ```
-
 - **Precedence:** `==` binds tighter than `&`, `^` and `|`. That is the opposite of what most people expect, so `n & 1 == 0` is `n & (1 == 0)`, which is always 0.
 - **Brackets:** whenever you mix bit operators with arithmetic or comparisons, add brackets. This is the rule for interviews.
 - **`cout`:** `cout << a & b` does not compile, because `<<` binds tighter than `&`. Write `cout << (a & b)`.
-- **Overflow:** `1 << k` is an `int`. For `k` of 31 or more, use `1LL << k`.
+- **Overflow:** `1 << k` is an `int`. For `k` of 31 or more, use `1LL << k`. Since C++20, `1 << 31` is `INT_MIN`, a negative number. Before C++20 it was undefined or implementation-defined, depending on the standard version. Use `1u << 31` or `1LL << 31` if you need 2³¹.
 - **Shift count:** `k` must be less than the bit width (32 for an `int`). Shifting by the width of the type or more (`1 << 32` on an `int`) is undefined.
 - **Signed numbers:** do not left-shift negative numbers, and remember that `>>` on a negative number rounds down (see `>>` in section 1). Use `unsigned` types for bit work.
+- **Right shift of a negative number:** before C++20 the exact rounding is implementation-defined, but compilers use an arithmetic shift, which keeps the sign.
+- **`~`:** it flips every bit of the type, including the sign bit, so `~5` on a 32-bit `int` is `-6`, not a small positive number. It does not invert only the bits you care about.
 - **Negative `n` in base 2:** `n % 2` is not `n & 1`, and `n / 2` is not `n >> 1`. `-3 % 2` is `-1` but `-3 & 1` is `1`, and `-3 / 2` is `-1` but `-3 >> 1` is `-2`. The swaps in section 8 hold only for `n >= 0`.
 - **XOR swap on one variable:** if `a` and `b` are the same variable, for example `v[i]` and `v[j]` with `i == j`, the first step `a ^= b` is `x ^ x`, which is 0, and the value is lost. With `v = {7, 9}`, XOR-swapping `v[0]` with `v[0]` leaves `v[0] = 0`. Two different variables with the same value are fine: `a = 5, b = 5` stays `5, 5`. Check `i != j` first, or use `std::swap`.
 
 ---
 
-## 8. Number bases and binary
+## 8. Converting to binary, and `% 2` / `/ 2` as bit operations
 
 For what a base is, how to convert a number to any base, and the general `toBase` / `fromBase` helpers (bases 7, 16, 64), see "Number bases" in `Notes_strings.md`. This section covers base 2.
 
@@ -304,13 +325,11 @@ Base 2 positions are worth 1, 2, 4, 8, 16, ..., which are the bits.
 100 -> 50 r0 -> 25 r0 -> 12 r1 -> 6 r0 -> 3 r0 -> 1 r1 -> 0 r1
 read the remainders right to left: "1100100"
 ```
-
 **For base 2** (and `n >= 0`; for a negative `n` they differ, see section 7), divide and remainder are bit operations:
 ```
 n % 2    is   n & 1     (read the last bit)
 n / 2    is   n >> 1    (remove the last bit)
 ```
-
 Converting `n >= 0` to a binary string:
 ```cpp
 string toBinary(int n) {                         // n >= 0
@@ -332,7 +351,45 @@ bitset<8>(100)                   -> 01100100      (fixed width, header <bitset>)
 bitset<8>(100).to_string()       -> "01100100"
 stoi("1100100", nullptr, 2)      -> 100           (binary string back to a number)
 ```
-
 - For a negative `n`, convert `(unsigned)n` to get its two's complement bits.
 
+---
+
+## 9. Truth table and why the tricks work
+
+Truth table:
+```
+(a, b)    AND   OR   XOR
+(0, 0)     0     0    0
+(0, 1)     0     1    1
+(1, 0)     0     1    1
+(1, 1)     1     1    0
+```
+All three operators on two numbers, `a = 12` and `b = 10`:
+```
+a     = 12 = 1100
+b     = 10 = 1010
+a & b = 1000 = 8     only bit position 3 has a 1 in both
+a | b = 1110 = 14    a bit is 1 if either has a 1: positions 1, 2, 3
+a ^ b = 0110 = 6     a bit is 1 only where they differ: positions 1, 2
+                     (position 3 matches (1, 1), so it is 0)
+```
+What each one is for:
+- `a & b`: checking which bits are common to (shared by) two flag sets.
+- `a | b`: merging two flag sets (union), for example `flags = FLAG_A | FLAG_B`.
+- `a ^ b`: finding which bits differ between two states (spotting a toggled or changed bit), or isolating the value left over after matching pairs cancel.
+
+Why the common patterns work:
+- **Power of 2,** `n > 0 && (n & (n - 1)) == 0`: a power of 2 has a single 1-bit. `n - 1` turns that bit off and every bit after it on, so the AND is 0 only if there was exactly one set bit.
+- **Count set bits,** `while (n) { n &= (n - 1); count++; }`: each pass clears the lowest set bit, so it runs O(number of set bits) times. `__builtin_popcount(n)` (GCC / Clang) is close to O(1), backed by hardware.
+- **Missing Number (268):** XOR-ing the full expected range against the actual values cancels everything except the missing number.
+
+**DSA uses, even though bits feel like a separate topic:** Single Number I / II / III, Counting Bits, Power of Two / Four, subsets by bitmask enumeration (bit `i` = include element `i` or not, for masks 0 to `2ⁿ - 1`), and DP with a bitmask state (for example, traveling-salesman-style problems).
+
 **Practice:** 67 Add Binary, 504 Base 7, 405 Convert a Number to Hexadecimal, 191 Number of 1 Bits.
+
+---
+
+## 10. Related notes
+
+- [`Notes_strings.md`](Notes_strings.md): the letter case tricks (`| 32`, `& ~32`, `^ 32`), under "Why 32 works"
