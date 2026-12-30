@@ -6,6 +6,7 @@ Searching and sorting:
 - [1. Binary search](#1-binary-search)
 - [2. `lower_bound` and `upper_bound`](#2-lower_bound-and-upper_bound)
 - [3. Sort comparator: strict `<`, never `<=`](#3-sort-comparator-strict--never-)
+	- [3.1 Sorting a `vector<vector<int>>` (intervals)](#31-sorting-a-vectorvectorint-intervals)
 
 Recursion and DP:
 - [4. Dynamic programming: recursion -> memoization -> iterative](#4-dynamic-programming-recursion---memoization---iterative)
@@ -25,6 +26,9 @@ Pointer and loop techniques:
 Graphs:
 - [13. Graph / grid BFS: mark visited at push time, not pop time](#13-graph--grid-bfs-mark-visited-at-push-time-not-pop-time)
 - [14. Graph representations: adjacency list vs adjacency matrix](#14-graph-representations-adjacency-list-vs-adjacency-matrix)
+	- [14.1 Adjacency matrix: a 2D array](#141-adjacency-matrix-a-2d-array)
+	- [14.2 Adjacency list: a vector of vectors](#142-adjacency-list-a-vector-of-vectors)
+	- [14.3 Adjacency matrix vs list: cost of each operation](#143-adjacency-matrix-vs-list-cost-of-each-operation)
 
 Other files:
 - [15. Related notes](#15-related-notes)

@@ -54,11 +54,12 @@ Which containers have it, and what their iterators can do:
 
 **Container adaptor:** a wrapper that limits an underlying container to a few operations. `stack`, `queue` and `priority_queue` are adaptors. By default `stack` and `queue` sit on a `deque`, and `priority_queue` sits on a `vector`.
 
-**The rule:** `push` is for containers where you choose the end, and `insert` is for containers where the container (or an iterator) decides the position.
-- **`push` / `pop`:** the adaptors. You can only put an element in and take one out, and the container decides which one comes out (the last, the first, or the largest).
+**The rule:** the adaptors use `push` and `pop`: one way in, one way out, no positions. The other containers use `push_back` / `push_front` when you pick the end, and `insert` when an iterator or the key decides the place.
+- **`push` / `pop`:** `stack`, `queue` and `priority_queue`. You can only put an element in and take one out, and the adaptor decides which one comes out (the last, the first, or the largest). They have no iterators, so there is no `insert(it, x)`.
 - **`push_back` / `push_front`:** `deque` and `list`, where you choose the end. `vector` has only `push_back`.
 - **`insert(it, x)`:** `vector`, `deque` and `list`, where you choose the position with an iterator.
 - **`insert(x)`:** `set` and `map` (and their `unordered_` versions). The container places the element by sorted order or by hash, so you give only the value.
+- **Why `priority_queue` says `push`, not `insert`:** it is an adaptor, and `pq.push(x)` is `push_back` on the underlying `vector` followed by `push_heap`, which sifts the new element up. The heap decides where it ends up, but the call is still named `push`.
 
 What each container has:
 

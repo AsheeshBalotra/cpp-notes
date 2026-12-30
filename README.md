@@ -17,6 +17,7 @@ Every file starts with a table of contents with a link to each section, and ends
 | [`Notes_bits.md`](Notes_bits.md)                   | bit operators, precedence, single-bit operations, tricks, XOR, bitmask subsets, traps, binary, truth table       |
 | [`Notes_math.md`](Notes_math.md)                   | modulo: negative remainders, `%` formulas for DSA, overflow and `long long` (`1LL`)                              |
 | [`MultiThreading.md`](MultiThreading.md)           | threads: CPU basics, `-pthread`, `std::thread`, `join` / `detach`, crash causes, data races, condition variables |
+| [`LLD-Concepts-cpp.md`](LLD-Concepts-cpp.md) | Request lifetime, thread arguments, shared ownership, HTTP controllers and C++ inheritance |
 | [`CplusNotes.md`](CplusNotes.md)                   | algorithms in 14 sections: binary search, `lower_bound`, comparators, DP, trees, pointers, BFS, graphs           |
 
 ## `CplusNotes.md` by topic

@@ -1,0 +1,1 @@
+At the start of each session, read `CLAUDE.md`, `../Notes-Guide/Notes-Formatting.md`, and `../Notes-Guide/Connect-Dots.md`. Resolve paths from the directory containing this `AGENTS.md` and follow the guidance relevant to the task.
